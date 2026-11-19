@@ -26,7 +26,7 @@ This project demonstrates a hybrid, multi-endpoint Security Operations Center (S
 
 
 
-![Lab Architecture Diagram](architecture-diagram.jpg)
+./architecture-diagram.jpg
 
 
 
