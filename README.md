@@ -21,6 +21,8 @@ This project demonstrates end-to-end security monitoring, vulnerability scanning
 * **Wazuh Agent**: Collects Windows event logs, security telemetry, and endpoint activity, forwarding them over the local Wi-Fi network to the Wazuh Manager.
 * **Norton 360**: Active endpoint antivirus/security suite used to observe defense-in-depth behavior and alert generation alongside Wazuh during simulated attacks.
 
+![Lab Architecture](architecture-diagram.jpeg)
+
 ---
 
 ## Network & Data Flows
