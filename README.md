@@ -56,3 +56,7 @@ This project demonstrates end-to-end security monitoring, vulnerability scanning
 This project is strictly for educational purposes and demonstrates end-to-end security monitoring, vulnerability scanning, and simulated attack detection.
 All testing was conducted exclusively within an isolated, self-owned lab environment consisting of a primary SIEM workstation and a monitored Windows endpoint.
 Do not use these techniques against any system without explicit authorization; the author assumes no liability for any misuse.
+
+## 📄 License
+Distributed under the MIT License. See `LICENSE` for more information.
+
