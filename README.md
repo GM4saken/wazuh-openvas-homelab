@@ -51,3 +51,8 @@ This project demonstrates end-to-end security monitoring, vulnerability scanning
 2. **Configure VirtualBox Networking**: Set up a bridged or host-only/NAT network configuration allowing VMs to communicate with both the Fedora host and the local LAN.
 3. **Enroll Agents**: Install and register the Wazuh Agent on the Linux Server VM and the Windows 11 laptop pointing to the Fedora host's IP address.
 4. **Configure OpenVAS Integration**: Set up Greenbone/OpenVAS on the Kali Linux VM (`Port 9392`) and configure JSON report exports to feed into Wazuh for centralized vulnerability tracking.
+
+## ⚠️ Disclaimer
+This project is strictly for educational purposes and demonstrates end-to-end security monitoring, vulnerability scanning, and simulated attack detection.
+All testing was conducted exclusively within an isolated, self-owned lab environment consisting of a primary SIEM workstation and a monitored Windows endpoint.
+Do not use these techniques against any system without explicit authorization; the author assumes no liability for any misuse.
