@@ -1,4 +1,4 @@
-🛡️# Home Cybersecurity & SIEM Lab Architecture
+#🛡️Home Cybersecurity & SIEM Lab Architecture
 
 A home security operations center (SOC) and penetration testing lab built around **Wazuh SIEM**, **OpenVAS/Greenbone**, and **Kali Linux** across two physical laptops and virtualized environments.
 
