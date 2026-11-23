@@ -52,6 +52,16 @@ This project demonstrates end-to-end security monitoring, vulnerability scanning
 3. **Enroll Agents**: Install and register the Wazuh Agent on the Linux Server VM and the Windows 11 laptop pointing to the Fedora host's IP address.
 4. **Configure OpenVAS Integration**: Set up Greenbone/OpenVAS on the Kali Linux VM (`Port 9392`) and configure JSON report exports to feed into Wazuh for centralized vulnerability tracking.
 
+### Convert OpenVAS JSON Reports
+
+Convert an exported Greenbone/OpenVAS JSON report to Wazuh JSON-lines format:
+
+```bash
+python3 scripts/gvm_to_wazuh.py scan_report.json -o /var/log/openvas/scan_reports.json
+```
+
+Standard input and standard output are also supported by omitting the input and output arguments.
+
 ## ⚠️ Disclaimer
 This project is strictly for educational purposes and demonstrates end-to-end security monitoring, vulnerability scanning, and simulated attack detection.
 All testing was conducted exclusively within an isolated, self-owned lab environment consisting of a primary SIEM workstation and a monitored Windows endpoint.
