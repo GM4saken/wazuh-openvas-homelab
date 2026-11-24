@@ -2,30 +2,28 @@
 
 import argparse
 import json
+import math
 import sys
 from typing import Iterable, Iterator, Mapping, TextIO
 
+
 def find_value(record: Mapping[str, object], *keys: str) -> object | None:
     for key in keys:
-        if key in record:
+        if key in record and record[key] is not None:
             return record[key]
-    return None
-
-
-def nested_mapping(value: object) -> Mapping[str, object] | None:
-    if isinstance(value, Mapping):
-        return value
     return None
 
 
 def iter_records(value: object) -> Iterator[Mapping[str, object]]:
     if isinstance(value, list):
-        for item in value:
+        for index, item in enumerate(value):
+            if not isinstance(item, Mapping):
+                raise ValueError(f"report result at index {index} is not an object")
             yield from iter_records(item)
         return
 
     if not isinstance(value, Mapping):
-        return
+        raise ValueError("report must be a JSON object or array")
 
     for container_key in ("results", "vulnerabilities", "result", "vulnerability"):
         container = value.get(container_key)
@@ -39,15 +37,36 @@ def iter_records(value: object) -> Iterator[Mapping[str, object]]:
             yield from iter_records(report)
             return
 
-    yield value
+    if any(key in value for key in ("host", "hostname", "host_ip", "target", "nvt", "nvt_name")):
+        yield value
+        return
+
+    raise ValueError(
+        "unsupported report structure; expected a report/results object or a finding "
+        "with host and NVT fields"
+    )
 
 
 def normalize_severity(value: object) -> str:
     if value is None:
         return "Log"
 
+    if isinstance(value, bool):
+        raise ValueError("severity must be a label or numeric CVSS score")
+
+    numeric_value: float | None = None
     if isinstance(value, (int, float)):
-        cvss = float(value)
+        numeric_value = float(value)
+    elif isinstance(value, str):
+        try:
+            numeric_value = float(value.strip())
+        except ValueError:
+            pass
+
+    if numeric_value is not None:
+        if not math.isfinite(numeric_value):
+            raise ValueError("severity must be a finite number")
+        cvss = numeric_value
         if cvss >= 9.0:
             return "Critical"
         if cvss >= 7.0:
@@ -62,14 +81,30 @@ def normalize_severity(value: object) -> str:
     return text.title() if text else "Log"
 
 
+def nested_mapping(value: object) -> Mapping[str, object] | None:
+    return value if isinstance(value, Mapping) else None
+
+
+def text_value(value: object, field: str, *, required: bool = False) -> str:
+    if value is None:
+        text = ""
+    elif isinstance(value, (Mapping, list, bool)):
+        raise ValueError(f"{field} must be a string or number")
+    else:
+        text = str(value).strip()
+    if required and not text:
+        raise ValueError(f"finding is missing {field}")
+    return text
+
+
 def cvss_value(record: Mapping[str, object]) -> object:
-    value = find_value(record, "cvss", "cvss_base", "cvss_score", "score")
+    value = find_value(record, "cvss", "cvss_base", "cvss_base_score", "cvss_score", "score")
     if value is not None:
         return value
 
     nvt = nested_mapping(record.get("nvt"))
     if nvt:
-        return find_value(nvt, "cvss", "cvss_base", "cvss_score", "score")
+        return find_value(nvt, "cvss", "cvss_base", "cvss_base_score", "cvss_score", "score")
     return "0"
 
 
@@ -92,12 +127,16 @@ def normalize_record(record: Mapping[str, object]) -> dict[str, object]:
     if severity is None and nvt:
         severity = find_value(nvt, "severity", "threat")
 
+    hostname = text_value(hostname, "host", required=True)
+    name = text_value(name, "NVT name", required=True)
+    cvss = text_value(cvss, "CVSS score")
+
     return {
         "scanner": "OpenVAS",
         "severity": normalize_severity(severity if severity is not None else cvss),
-        "host": str(hostname or ""),
-        "nvt_name": str(name or ""),
-        "cvss": str(cvss),
+        "host": hostname,
+        "nvt_name": name,
+        "cvss": cvss,
     }
 
 
@@ -108,32 +147,36 @@ def convert(data: object) -> Iterator[dict[str, object]]:
 
 def load_input(stream: TextIO) -> object:
     try:
-        return json.load(stream)
+        return json.load(stream, parse_constant=reject_json_constant)
     except json.JSONDecodeError as exc:
         raise ValueError(f"invalid JSON input: {exc}") from exc
 
 
+def reject_json_constant(value: str) -> None:
+    raise ValueError(f"invalid JSON constant: {value}")
+
+
 def write_output(records: Iterable[dict[str, object]], stream: TextIO) -> None:
     for record in records:
-        json.dump(record, stream, ensure_ascii=False)
+        json.dump(record, stream, ensure_ascii=False, allow_nan=False)
         stream.write("\n")
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Convert Greenbone/OpenVAS JSON reports to Wazuh JSON lines."
+        description="Convert Greenbone/GVM JSON report findings to Wazuh NDJSON."
     )
     parser.add_argument(
         "input",
         nargs="?",
         default="-",
-        help="input JSON file (default: stdin)",
+        help="JSON report export file (default: stdin)",
     )
     parser.add_argument(
         "-o",
         "--output",
         default="-",
-        help="output JSON-lines file (default: stdout)",
+        help="Wazuh NDJSON file (default: stdout)",
     )
     return parser.parse_args(argv)
 
@@ -148,11 +191,12 @@ def main(argv: list[str] | None = None) -> int:
             with open(args.input, "r", encoding="utf-8") as input_stream:
                 data = load_input(input_stream)
 
+        records = list(convert(data))
         if args.output == "-":
-            write_output(convert(data), sys.stdout)
+            write_output(records, sys.stdout)
         else:
             with open(args.output, "w", encoding="utf-8") as output_stream:
-                write_output(convert(data), output_stream)
+                write_output(records, output_stream)
     except (OSError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

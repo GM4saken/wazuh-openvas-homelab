@@ -6,6 +6,7 @@ from pathlib import Path
 
 
 SCRIPT = Path(__file__).with_name("gvm_to_wazuh.py")
+FIXTURE = Path(__file__).parent / "fixtures" / "greenbone_json_report.json"
 
 
 class GvmToWazuhTests(unittest.TestCase):
@@ -63,9 +64,40 @@ class GvmToWazuhTests(unittest.TestCase):
         self.assertEqual(records[0]["host"], "198.51.100.20")
         self.assertEqual(records[0]["nvt_name"], "Nested Vulnerability")
 
+    def test_greenbone_json_fixture_maps_fields(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), str(FIXTURE)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        records = [json.loads(line) for line in result.stdout.splitlines()]
+
+        self.assertEqual(
+            records,
+            [
+                {
+                    "scanner": "OpenVAS",
+                    "severity": "High",
+                    "host": "192.0.2.25",
+                    "nvt_name": "Example TLS finding",
+                    "cvss": "8.1",
+                }
+            ],
+        )
+
     def test_numeric_severity_fallback(self):
-        records = self.run_converter([{"cvss": 5.0}])
+        records = self.run_converter(
+            [{"host": "192.0.2.1", "nvt_name": "Example", "cvss": 5.0}]
+        )
         self.assertEqual(records[0]["severity"], "Medium")
+
+    def test_numeric_string_severity(self):
+        records = self.run_converter(
+            [{"host": "192.0.2.1", "nvt_name": "Example", "severity": "7.4"}]
+        )
+        self.assertEqual(records[0]["severity"], "High")
 
     def test_invalid_json(self):
         result = subprocess.run(
@@ -77,6 +109,28 @@ class GvmToWazuhTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 1)
         self.assertIn("invalid JSON input", result.stderr)
+
+    def test_unsupported_json_shape(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT)],
+            input=json.dumps({"metadata": {"created": "today"}}),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("unsupported report structure", result.stderr)
+
+    def test_missing_finding_fields(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT)],
+            input=json.dumps({"results": [{"nvt_name": "Example"}]}),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing host", result.stderr)
 
 
 if __name__ == "__main__":
