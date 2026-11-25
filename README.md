@@ -4,7 +4,7 @@ A home security operations center (SOC) and penetration testing lab built around
 
 ## Overview
 
-This project documents a home-lab design for centralized security monitoring and vulnerability assessment. A primary workstation hosts the central SIEM and virtualized testing environments, while a secondary Windows endpoint acts as a monitored target with endpoint protection active..
+This project documents a home-lab design for centralized security monitoring and vulnerability assessment. A primary workstation hosts the central SIEM and virtualized testing environments, while a secondary Windows endpoint acts as a monitored target with endpoint protection active.
 
 ---
 
