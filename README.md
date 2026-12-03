@@ -21,7 +21,7 @@ This project documents a home-lab design for centralized security monitoring and
 * **Wazuh Agent**: Collects Windows event logs, security telemetry, and endpoint activity, forwarding them over the local Wi-Fi network to the Wazuh Manager.
 * **Norton 360**: Active endpoint antivirus/security suite used to observe defense-in-depth behavior and alert generation alongside Wazuh during simulated attacks.
 
-![Lab Architecture](architecture-diagram.jpeg)
+![Lab Architecture](architecture-diagram.jpg)
 
 ---
 
