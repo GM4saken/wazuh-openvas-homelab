@@ -1,0 +1,4 @@
+{
+    "python.analysis.enablePerfTelemetry": true,
+    "python.analysis.reportExtraTelemetry": true
+}

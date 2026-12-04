@@ -77,8 +77,16 @@ def normalize_severity(value: object) -> str:
             return "Low"
         return "Log"
 
-    text = str(value).strip()
-    return text.title() if text else "Log"
+    text = str(value).strip().lower()
+    severities = {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "moderate": "Medium",
+        "low": "Low",
+        "log": "Log",
+    }
+    return severities.get(text, "Log")
 
 
 def nested_mapping(value: object) -> Mapping[str, object] | None:
@@ -118,9 +126,9 @@ def normalize_record(record: Mapping[str, object]) -> dict[str, object]:
 
     hostname = find_value(record, "host", "hostname", "host_ip", "target")
     if isinstance(hostname, Mapping):
-        hostname = find_value(hostname, "name", "ip", "hostname")
+        hostname = find_value(hostname, "name", "ip", "hostname", "__text")
     if hostname is None and host:
-        hostname = find_value(host, "name", "ip", "hostname")
+        hostname = find_value(host, "name", "ip", "hostname", "__text")
 
     cvss = cvss_value(record)
     severity = find_value(record, "severity", "threat")

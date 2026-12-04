@@ -99,6 +99,31 @@ class GvmToWazuhTests(unittest.TestCase):
         )
         self.assertEqual(records[0]["severity"], "High")
 
+    def test_greenbone_host_mapping_text(self):
+        records = self.run_converter(
+            {
+                "results": [
+                    {
+                        "host": {"__text": "203.0.113.30"},
+                        "nvt_name": "Example",
+                    }
+                ]
+            }
+        )
+        self.assertEqual(records[0]["host"], "203.0.113.30")
+
+    def test_unknown_severity_is_log(self):
+        records = self.run_converter(
+            [
+                {
+                    "host": "192.0.2.1",
+                    "nvt_name": "Example",
+                    "severity": "unexpected",
+                }
+            ]
+        )
+        self.assertEqual(records[0]["severity"], "Log")
+
     def test_invalid_json(self):
         result = subprocess.run(
             [sys.executable, str(SCRIPT)],
