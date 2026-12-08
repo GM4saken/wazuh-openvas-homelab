@@ -5,4 +5,11 @@
     <field name="severity">High</field>
     <description>OpenVAS High Severity Vulnerability Detected on $(host): $(nvt_name) (CVSS: $(cvss))</description>
   </rule>
+
+  <rule id="100101" level="12">
+    <decoded_as>json</decoded_as>
+    <field name="scanner">OpenVAS</field>
+    <field name="severity">Critical</field>
+    <description>OpenVAS Critical Severity Vulnerability Detected on $(host): $(nvt_name) (CVSS: $(cvss))</description>
+  </rule>
 </group>
